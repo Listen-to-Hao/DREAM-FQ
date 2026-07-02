@@ -422,9 +422,10 @@ def main() -> None:
             "seconds": round(time.time() - frame_start, 3),
         }
         frame_logs.append(frame_log)
+        depth_median_text = "none" if depth_median is None else f"{depth_median:.3f}m"
         print(
             f"[mapping] {obs_id + 1:04d}/{len(selected_frames):04d} "
-            f"{frame['image_name']} depth_median={depth_median:.3f}m "
+            f"{frame['image_name']} depth_median={depth_median_text} "
             f"seconds={frame_log['seconds']}"
         )
 

@@ -59,6 +59,7 @@ class RobotZmqClient(AbstractRobotClient):
         recv_socket.setsockopt(zmq.SNDHWM, 1)
         recv_socket.setsockopt(zmq.RCVHWM, 1)
         recv_socket.setsockopt(zmq.CONFLATE, 1)
+        recv_socket.setsockopt(zmq.RCVTIMEO, 500)
 
         ip_address = lookup_address(robot_ip, use_remote_computer)
         if ip_address is None:
@@ -683,7 +684,10 @@ class RobotZmqClient(AbstractRobotClient):
         self._servo = None  # Visual servoing state includes smaller images
         self._thread = None
         self._state_thread = None
+        self._servo_thread = None
+        self._rerun_thread = None
         self._finish = False
+        self._stopped = False
         self._last_step = -1  # just update by state
         # ensure obs and pose graph is newest (legacy seq)
         # Local versions based on content changes
@@ -1136,7 +1140,14 @@ class RobotZmqClient(AbstractRobotClient):
 
         while not self._finish:
 
-            output = self.recv_socket.recv_pyobj()  # RtabmapData
+            try:
+                output = self.recv_socket.recv_pyobj()  # RtabmapData
+            except zmq.Again:
+                continue
+            except zmq.ZMQError:
+                if self._finish:
+                    break
+                raise
             if output is None:
                 continue
 
@@ -1178,7 +1189,14 @@ class RobotZmqClient(AbstractRobotClient):
         t0 = timeit.default_timer()
 
         while not self._finish:
-            output = self.recv_state_socket.recv_pyobj()
+            try:
+                output = self.recv_state_socket.recv_pyobj()
+            except zmq.Again:
+                continue
+            except zmq.ZMQError:
+                if self._finish:
+                    break
+                raise
             self._update_state(output)
 
             t1 = timeit.default_timer()
@@ -1204,7 +1222,14 @@ class RobotZmqClient(AbstractRobotClient):
         while not self._finish:
             t1 = timeit.default_timer()
             dt = t1 - t0
-            output = self.recv_servo_socket.recv_pyobj()
+            try:
+                output = self.recv_servo_socket.recv_pyobj()
+            except zmq.Again:
+                continue
+            except zmq.ZMQError:
+                if self._finish:
+                    break
+                raise
             self._update_servo(output)
             sum_time += dt
             steps += 1
@@ -1403,12 +1428,13 @@ class RobotZmqClient(AbstractRobotClient):
             # Already started
             return True
 
-        self._thread = threading.Thread(target=self.blocking_spin)
-        self._state_thread = threading.Thread(target=self.blocking_spin_state)
-        self._servo_thread = threading.Thread(target=self.blocking_spin_servo)
+        self._thread = threading.Thread(target=self.blocking_spin, daemon=True)
+        self._state_thread = threading.Thread(target=self.blocking_spin_state, daemon=True)
+        self._servo_thread = threading.Thread(target=self.blocking_spin_servo, daemon=True)
         if self._rerun:
-            self._rerun_thread = threading.Thread(target=self.blocking_spin_rerun)  # type: ignore
+            self._rerun_thread = threading.Thread(target=self.blocking_spin_rerun, daemon=True)  # type: ignore
         self._finish = False
+        self._stopped = False
         self._thread.start()
         self._state_thread.start()
         self._servo_thread.start()
@@ -1432,6 +1458,7 @@ class RobotZmqClient(AbstractRobotClient):
                     "Try making sure that the server on the robot is publishing, and that you can ping the robot IP address."
                 )
                 logger.info("Robot IP:", self.send_address)
+                self.stop()
                 return False
 
         # Separately wait for state messages
@@ -1466,22 +1493,32 @@ class RobotZmqClient(AbstractRobotClient):
 
     def stop(self):
         """Stop the client and close all sockets"""
+        if getattr(self, "_stopped", False):
+            return
+        self._stopped = True
         self._finish = True
-        if self._thread is not None:
-            self._thread.join()
-        if self._state_thread is not None:
-            self._state_thread.join()
-        if self._servo_thread is not None:
-            self._servo_thread.join()
-        if self._rerun_thread is not None:
-            self._rerun_thread.join()
+        for thread in [
+            getattr(self, "_thread", None),
+            getattr(self, "_state_thread", None),
+            getattr(self, "_servo_thread", None),
+            getattr(self, "_rerun_thread", None),
+        ]:
+            if thread is not None and thread.is_alive():
+                thread.join(timeout=1.0)
 
         # Close the sockets and context
-        self.recv_socket.close()
-        self.recv_state_socket.close()
-        self.recv_servo_socket.close()
-        self.send_socket.close()
-        self.context.term()
+        for socket in [
+            getattr(self, "recv_socket", None),
+            getattr(self, "recv_state_socket", None),
+            getattr(self, "recv_servo_socket", None),
+            getattr(self, "send_socket", None),
+        ]:
+            if socket is not None and not socket.closed:
+                socket.close(linger=0)
+        context = getattr(self, "context", None)
+        if context is not None and not context.closed:
+            context.term()
+        self._started = False
 
 
 @click.command()

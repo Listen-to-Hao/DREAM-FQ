@@ -26,7 +26,8 @@ class OpenaiClient(AbstractLLMClient):
 
     model_choices = [
         "gpt-4o", "gpt-4o-mini", "chatgpt-4o-latest",
-        "gpt-5.1-2025-11-13", "gpt-5.1", "gpt-5", "gpt-5-mini",                
+        "gpt-5.1-2025-11-13", "gpt-5.1", "gpt-5", "gpt-5-mini",
+        "deepseek-v4-pro",
     ]
 
     def __init__(
@@ -34,6 +35,9 @@ class OpenaiClient(AbstractLLMClient):
         prompt: Union[str, AbstractPromptBuilder],
         prompt_kwargs: Optional[Dict[str, Any]] = None,
         model: str = "gpt-5.1-2025-11-13",
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None,
+        timeout_sec: Optional[int] = None,
     ):
         super().__init__(prompt, prompt_kwargs)
         self.model = model
@@ -42,7 +46,14 @@ class OpenaiClient(AbstractLLMClient):
             # print("Below are some recommended GPT models:")
             # for model_choice in self.model_choices:
             #     print(model_choice)
-        self._openai = OpenAI()
+        kwargs: Dict[str, Any] = {}
+        if api_key:
+            kwargs["api_key"] = api_key
+        if base_url:
+            kwargs["base_url"] = base_url
+        if timeout_sec is not None:
+            kwargs["timeout"] = timeout_sec
+        self._openai = OpenAI(**kwargs)
 
     def _process_input(self, command, verbose=False):
         """

@@ -1,31 +1,30 @@
-__pycache__/
-*.py[cod]
-.vscode/
-.secrets/
+/simulated data/
+/relation_result/
+/data/
+
+# Local large/runtime data
+debug/
+dream_log/
 data/
-*.egg-info
-memory
-checkpoints
-dream_log
-debug
-*build*/
-*dist*/
-*egg-info*/
-*__pycache__*/
-*.so
-*.egg
-*.egg-info
-*.pyo
-*.pyd
+simulated data/
+relation_result/test*/
+src/checkpoints/
+
+# Model/data artifacts
+*.pkl
+*.pickle
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.npz
+*.npy
+
+# Python build/cache artifacts
+__pycache__/
 *.pyc
-*.pyo
-rerun_log
-src/anygrasp_manipulation/.TimeRecord
-src/anygrasp_manipulation/MinkowskiEngine
-
-src/anygrasp_manipulation/pointnet2/pointnet2/_ext.cpython-310-x86_64-linux-gnu.so
-debug_sample_exploration.svg
-
-src/anygrasp_manipulation/example_data/*
-!src/anygrasp_manipulation/example_data/test_image.png
-!src/anygrasp_manipulation/example_data/test_depth.png
+*.egg-info/

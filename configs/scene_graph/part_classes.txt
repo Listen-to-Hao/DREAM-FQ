@@ -1,0 +1,7 @@
+# Part-level objects are attached with the belong relation when possible.
+handle
+knob
+drawer handle
+door handle
+cabinet handle
+fridge handle

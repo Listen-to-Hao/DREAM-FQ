@@ -43,8 +43,6 @@ DEFAULT_SCENE_OUTPUT_DIR = (
 )
 DEFAULT_API_KEY_FILE = "/home/fq/BJHYZJ_FQ/DREAM/.secrets/llm_api_key"
 
-# Optional local testing shortcut.
-# Fill this only in a private copy, and clear it before sharing or committing code.
 HARDCODED_LLM_API_KEY = ""
 
 def slugify(text: str) -> str:
@@ -807,7 +805,7 @@ def main() -> None:
         if not api_key:
             raise RuntimeError(
                 f"Missing API key. Set {args.llm_api_key_env} or put the key in "
-                f"{args.llm_api_key_file}, or fill HARDCODED_LLM_API_KEY for private local testing."
+                f"{args.llm_api_key_file}."
             )
         result = llm_parse_instruction(
             args.instruction,
@@ -834,7 +832,7 @@ def main() -> None:
         if not api_key:
             raise RuntimeError(
                 f"Scene LLM selector needs an API key. Set {args.llm_api_key_env} or put the key in "
-                f"{args.llm_api_key_file}, or fill HARDCODED_LLM_API_KEY for private local testing."
+                f"{args.llm_api_key_file}."
             )
 
     output_dir = Path(args.output_dir).expanduser().resolve()

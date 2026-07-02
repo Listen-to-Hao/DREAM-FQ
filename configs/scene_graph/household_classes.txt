@@ -1,0 +1,30 @@
+# Default open-vocabulary classes for the offline DREAM scene graph MVP.
+table
+desk
+shelf
+cabinet
+drawer
+fridge
+box
+basket
+container
+chair
+sofa
+bed
+cup
+mug
+bottle
+plate
+bowl
+book
+remote
+phone
+keys
+toy
+trash bin
+handle
+knob
+drawer handle
+door handle
+cabinet handle
+fridge handle
